@@ -34,6 +34,7 @@
 | 资源 | `bg/` 三张水墨背景（约 8MB）、`film/captures/` 五段 MP4 + 五张封面 JPG（约 57MB） |
 | 状态机 | `phase`：title → walk → choose → votive → act → reel → done → final → letter → end；`watched` 集合判断是否集齐五段影像 |
 | 适配 | 竖屏优先，`viewport-fit=cover`，Canvas 按容器等比缩放；`playsinline` 系列属性兼顾移动端内联播放 |
+| 弱网兜底 | 启动不绑死在三张背景图的 `onload` 上：最多等 2.2 秒强制开场；底图未到时跳过该层绘制，先显示米色纸底与题款 UI，图到了自然补上。避免微信内置浏览器 / 弱网下图片请求挂起导致纯黑屏 |
 | 外部依赖 | **零**。不引 CDN、不引字体文件、不调任何 API；图片与影像均为本项目生成并随仓库分发 |
 
 ## 本地运行
