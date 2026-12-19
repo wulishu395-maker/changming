@@ -9,6 +9,14 @@
     font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     -webkit-tap-highlight-color:transparent;}
   #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  /* 开场兜底层：图还没到之前先给一块有字的米色底，别让人对着纯黑等 */
+  #loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1.3em;background:#0c0d0b;color:#d6cfbb;
+    pointer-events:none;font-family:"LiSu","隶书","STLiti","Baoli SC","Kaiti SC","STKaiti","KaiTi",serif;
+    transition:opacity .7s ease;}
+  #loading span{font-size:26px;letter-spacing:.42em;text-indent:.42em;}
+  #loading small{font-size:12px;letter-spacing:.30em;opacity:.55;}
+  #loading.off{opacity:0;}
   canvas{display:block;}
   #hud{position:fixed;left:10px;top:8px;color:#8a8a7e;font:11px/1.6 ui-monospace,Menlo,monospace;
     pointer-events:none;white-space:pre;display:none;text-shadow:0 1px 3px #fff}
@@ -291,6 +299,7 @@
 </style>
 </head>
 <body>
+<div id="loading"><span>长　明</span><small>正在展开</small></div>
 <div id="stage"><canvas id="cv"></canvas></div>
 <div id="hud"></div>
 <div id="hint">轻触　选一座</div>
@@ -381,14 +390,25 @@ const reelHint = document.getElementById('reelHint');
 
 const SRC = ['bg/act1_ink_864.png', 'bg/act2_forest_864.png', 'bg/act2_stone_864.png'];
 const imgs = {};
-let loaded = 0;
+let loaded = 0, booted = false;
+
+/* 启动不能绑死在三张图的 onload 上：微信内置浏览器 / 弱网下图片请求会一直 pending，
+   那样 boot 永远不跑、Canvas 从未绘制，只露出深色底 = 黑屏。最多等 2.2 秒强制开场。 */
+function startOnce() {
+  if (booted) return;
+  booted = true;
+  const tip = document.getElementById('loading');
+  if (tip) tip.remove();
+  boot();
+}
 
 ['a1', 'a2', 'a3'].forEach((k, i) => {
   const im = new Image();
-  im.onload = im.onerror = () => { if (++loaded === 3) boot(); };
+  im.onload = im.onerror = () => { if (++loaded === 3) startOnce(); };
   im.src = SRC[i];
   imgs[k] = im;
 });
+setTimeout(startOnce, 2200);
 
 /* ---------- 五盏灯 / 五颗星 ---------- */
 const LAMPS = [
@@ -744,6 +764,7 @@ function clampFocus(sc, f) {
 
 function drawFocus(im, sc, fx, fy, alpha) {
   if (alpha <= 0.002) return;
+  if (!im || !im.complete || !im.naturalWidth) return;  // 图没到就先跳过底图，其余层照常画
   const cx = clampFocus(sc, fx), cy = clampFocus(sc, fy);
   ctx.save();
   ctx.globalAlpha = alpha;
